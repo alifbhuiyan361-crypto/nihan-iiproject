@@ -49,7 +49,7 @@ class SettingsUpdateRequest(BaseModel):
 async def home(request: Request) -> HTMLResponse:
     settings = memory.get_settings()
     greeting = get_time_aware_greeting(settings["preferred_language"])
-    returne templates.TemplateResponse(
+    return templates.TemplateResponse(
         "index.html",
         {
             "request": request,
