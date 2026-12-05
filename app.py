@@ -44,7 +44,7 @@ async def home(request: Request) -> HTMLResponse:
             "greeting": greeting,
             "settings": settings,
             "voice_profiles": list_voice_profiles(),
-            "techniques": PSYCHOLOGY_TECHNIQUES,
+            "techniques":(),
         }
     )
 
