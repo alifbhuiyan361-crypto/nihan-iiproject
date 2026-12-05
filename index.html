@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nihan AI — Personal Psychology & Voice Companion</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-light: #334155;
+      --primary: #38bdf8;
+      --accent: #a78bfa;
+      --success: #34d399;
+      --danger: #f87171;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); display: flex; flex-direction: column; height: 100vh; }
+
+    /* Top Shutter Status Bar */
+    .shutter-bar {
+      background: linear-gradient(90deg, #1e293b, #0f172a);
+      border-bottom: 1px solid #334155;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.05rem; }
+    .brand-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--success); box-shadow: 0 0 8px var(--success); }
+    .status-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pill-btn {
+      border: 1px solid #475569;
+      background: var(--surface);
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .pill-btn.active { border-color: var(--success); color: var(--success); }
+    .pill-btn.paused { border-color: var(--danger); color: var(--danger); }
+
+    /* Navigation Tabs */
+    .tabs {
+      display: flex;
+      background: var(--surface);
+      border-bottom: 1px solid #334155;
+    }
+    .tab-btn {
+      flex: 1;
+      padding: 12px;
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-weight: 600;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+    }
+    .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); }
+
+    /* Main Content */
+    .tab-panel { display: none; flex: 1; overflow-y: auto; padding: 16px; }
+    .tab-panel.active { display: flex; flex-direction: column; }
+
+    /* Chat */
+    .chat-box { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding-bottom: 12px; }
+    .msg { max-width: 82%; padding: 12px 15px; border-radius: 16px; line-height: 1.5; font-size: 0.95rem; white-space: pre-wrap; }
+    .msg.user { align-self: flex-end; background: #0284c7; color: #fff; border-bottom-right-radius: 4px; }
+    .msg.nihan { align-self: flex-start; background: var(--surface); border: 1px solid #334155; border-bottom-left-radius: 4px; }
+    .msg-meta { font-size: 0.72rem; color: var(--muted); margin-top: 6px; }
+
+    .chat-input-bar {
+      display: flex;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid #334155;
+    }
+    .chat-input-bar input {
+      flex: 1;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid #475569;
+      background: var(--surface);
+      color: var(--text);
+      outline: none;
+    }
+    .icon-btn {
+      padding: 0 14px;
+      border-radius: 12px;
+      border: none;
+      background: var(--primary);
+      color: #0f172a;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .mic-btn { background: var(--accent); color: #0f172a; }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid #334155;
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .card h3 { color: var(--primary); margin-bottom: 6px; font-size: 1rem; }
+    .card p { color: #cbd5e1; font-size: 0.9rem; line-height: 1.45; white-space: pre-wrap; }
+    .badge { display: inline-block; padding: 3px 8px; border-radius: 6px; background: var(--surface-light); font-size: 0.75rem; color: var(--accent); margin-bottom: 6px; }
+
+    /* Settings Form */
+    .form-group { margin-bottom: 14px; }
+    .form-group label { display: block; margin-bottom: 6px; font-size: 0.88rem; color: var(--muted); }
+    .form-group select, .form-group input[type="text"], .form-group input[type="password"] {
+      width: 100%;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid #475569;
+      background: var(--bg);
+      color: var(--text);
+    }
+  </style>
+</head>
+<body>
+  <!-- Top Shutter Status Bar -->
+  <header class="shutter-bar">
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <span>Nihan AI (निहान)</span>
+    </div>
+    <div class="status-controls">
+      <button id="monitorBtn" class="pill-btn {{ 'active' if settings.monitoring_enabled else 'paused' }}" onclick="toggleMonitoring()">
+        <span id="monitorText">निहान मॉनिटरिंग: {{ 'चालू (ON)' if settings.monitoring_enabled else 'बंद (OFF)' }}</span>
+      </button>
+      <span class="pill-btn active" id="cloudBadge">☁️ {{ 'Auto-Synced' if settings.auto_cloud_update else 'Manual' }}</span>
+    </div>
+  </header>
+
+  <!-- Navigation Tabs -->
+  <nav class="tabs">
+    <button class="tab-btn active" onclick="switchTab('chat', this)">💬 चैट व वॉइस</button>
+    <button class="tab-btn" onclick="switchTab('notes', this); loadNotes();">🧠 मन और नोट्स</button>
+    <button class="tab-btn" onclick="switchTab('toolkit', this)">🌿 साइकोलॉजी</button>
+    <button class="tab-btn" onclick="switchTab('settings', this)">⚙️ सेटिंग्स</button>
+  </nav>
+
+  <!-- Chat Panel -->
+  <section id="tab-chat" class="tab-panel active">
+    <div class="chat-box" id="chatBox">
+      <div class="msg nihan">
+        {{ greeting }}
+        <div class="msg-meta">Nihan Psychology Engine • Voice Ready</div>
+      </div>
+    </div>
+    <div class="chat-input-bar">
+      <button class="icon-btn mic-btn" onclick="startVoiceInput()" title="बोलकर पूछें">🎤</button>
+      <input type="text" id="userInput" placeholder="निहान से अपने मन की बात कहें..." onkeypress="if(event.key==='Enter') sendMessage()" />
+      <button class="icon-btn" onclick="sendMessage()">भेजें</button>
+    </div>
+  </section>
+
+  <!-- Mind & Notes Panel -->
+  <section id="tab-notes" class="tab-panel">
+    <div class="card">
+      <h3>📝 नया नोट जोड़ें</h3>
+      <div class="form-group">
+        <input type="text" id="noteTitle" placeholder="शीर्षक (जैसे: आज का मूड)" style="margin-bottom:8px;" />
+        <input type="text" id="noteContent" placeholder="अपने विचार लिखें..." />
+      </div>
+      <button class="icon-btn" style="padding:10px 16px;" onclick="saveManualNote()">नोट सेव करें</button>
+    </div>
+    <h3 style="margin:10px 0; color:var(--accent);">✨ बैकग्राउंड में याद रखी गई पसंद (Preferences)</h3>
+    <div id="prefsList"></div>
+    <h3 style="margin:10px 0; color:var(--primary);">📓 आपके मन और नोट्स</h3>
+    <div id="notesList"></div>
+  </section>
+
+  <!-- Psychology Toolkit Panel -->
+  <section id="tab-toolkit" class="tab-panel">
+    {% for key, tech in techniques.items() %}
+    <div class="card">
+      <span class="badge">{{ tech.category }}</span>
+      <h3>{{ tech.title }}</h3>
+      <p>{{ tech.hi_summary }}\n\n{{ tech.steps }}</p>
+    </div>
+    {% endfor %}
+  </section>
+
+  <!-- Settings Panel -->
+  <section id="tab-settings" class="tab-panel">
+    <div class="card">
+      <h3>🎙️ आवाज़ और भाषा सेटिंग्स</h3>
+      <div class="form-group">
+        <label>भाषा (Language)</label>
+        <select id="langSelect">
+          <option value="hi" {{ 'selected' if settings.preferred_language == 'hi' else '' }}>हिन्दी (Hindi)</option>
+          <option value="bn" {{ 'selected' if settings.preferred_language == 'bn' else '' }}>বাংলা (Bengali)</option>
+          <option value="en" {{ 'selected' if settings.preferred_language == 'en' else '' }}>English</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>वॉइस प्रोफ़ाइल (Voice Profile)</label>
+        <select id="voiceSelect">
+          {% for vp in voice_profiles %}
+          <option value="{{ vp.id }}" {{ 'selected' if settings.voice_profile_id == vp.id else '' }}>{{ vp.name_hi }} ({{ vp.lang }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>
+          <input type="checkbox" id="autoCloudCheck" {{ 'checked' if settings.auto_cloud_update else '' }} />
+          ऑटो क्लाउड अपडेट (Auto Cloud Update) चालू रखें
+        </label>
+      </div>
+      <div class="form-group">
+        <label>वेरिफिकेशन टोकन / Gemini API Key (वैकल्पिक)</label>
+        <input type="password" id="tokenInput" value="{{ settings.verification_token }}" placeholder="AIza... (क्लाउड AI के लिए)" />
+      </div>
+      <button class="icon-btn" style="padding:10px 18px;" onclick="saveSettings()">सेटिंग्स सेव करें</button>
+    </div>
+  </section>
+
+  <script>
+    function switchTab(tabId, btn) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + tabId).classList.add('active');
+      btn.classList.add('active');
+    }
+
+    async function toggleMonitoring() {
+      const res = await fetch('/api/toggle-monitoring', { method: 'POST' });
+      const data = await res.json();
+      const btn = document.getElementById('monitorBtn');
+      const txt = document.getElementById('monitorText');
+      if (data.monitoring_enabled) {
+        btn.className = 'pill-btn active';
+        txt.innerText = 'निहान मॉनिटरिंग: चालू (ON)';
+      } else {
+        btn.className = 'pill-btn paused';
+        txt.innerText = 'निहान मॉनिटरिंग: बंद (OFF)';
+      }
+    }
+
+    function speakText(text, profile) {
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text.replace(/[*#_]/g, ''));
+      utter.lang = (profile && profile.lang) ? profile.lang : 'hi-IN';
+      utter.pitch = (profile && profile.pitch) ? profile.pitch : 1.0;
+      utter.rate = (profile && profile.rate) ? profile.rate : 0.95;
+      window.speechSynthesis.speak(utter);
+    }
+
+    function startVoiceInput() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        alert('आपका ब्राउज़र वॉइस इनपुट सपोर्ट नहीं करता। कृपया Chrome का उपयोग करें।');
+        return;
+      }
+      const rec = new SpeechRecognition();
+      rec.lang = document.getElementById('langSelect').value === 'bn' ? 'bn-IN' : 'hi-IN';
+      rec.onresult = (e) => {
+        document.getElementById('userInput').value = e.results[0][0].transcript;
+        sendMessage();
+      };
+      rec.start();
+    }
+
+    async function sendMessage() {
+      const input = document.getElementById('userInput');
+      const text = input.value.trim();
+      if (!text) return;
+
+      const box = document.getElementById('chatBox');
+      box.innerHTML += `<div class="msg user">${text}</div>`;
+      input.value = '';
+      box.scrollTop = box.scrollHeight;
+
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: text })
+      });
+      const data = await res.json();
+
+      let meta = `${data.engine} • Emotion: ${data.detected_emotion}`;
+      if (data.captured_preference) meta += ` • 💾 Saved to Memory`;
+
+      box.innerHTML += `<div class="msg nihan">${data.reply}<div class="msg-meta">${meta}</div></div>`;
+      box.scrollTop = box.scrollHeight;
+      speakText(data.reply, data.voice_profile);
+    }
+
+    async function loadNotes() {
+      const res = await fetch('/api/notes');
+      const data = await res.json();
+      document.getElementById('prefsList').innerHTML = data.preferences.length
+        ? data.preferences.map(p => `<div class="card"><span class="badge">${p.category}</span><p>${p.preference_text}</p></div>`).join('')
+        : '<div class="card"><p>अभी तक कोई पसंद सेव नहीं हुई है। बात करें और मॉनिटरिंग चालू रखें!</p></div>';
+
+      document.getElementById('notesList').innerHTML = data.notes.length
+        ? data.notes.map(n => `<div class="card"><span class="badge">${n.mood}</span><h3>${n.title}</h3><p>${n.content}</p></div>`).join('')
+        : '<div class="card"><p>कोई नोट्स नहीं हैं।</p></div>';
+    }
+
+    async function saveManualNote() {
+      const title = document.getElementById('noteTitle').value.trim() || 'मेरा नोट';
+      const content = document.getElementById('noteContent').value.trim();
+      if (!content) return;
+      await fetch('/api/notes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, content, mood: 'reflection' })
+      });
+      document.getElementById('noteTitle').value = '';
+      document.getElementById('noteContent').value = '';
+      loadNotes();
+    }
+
+    async function saveSettings() {
+      const payload = {
+        preferred_language: document.getElementById('langSelect').value,
+        voice_profile_id: document.getElementById('voiceSelect').value,
+        auto_cloud_update: document.getElementById('autoCloudCheck').checked,
+        verification_token: document.getElementById('tokenInput').value
+      };
+      const res = await fetch('/api/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      document.getElementById('cloudBadge').innerText = data.settings.auto_cloud_update ? '☁️ Auto-Synced' : '☁️ Manual';
+      alert('सेटिंग्स सफलतापूर्वक सेव हो गईं!');
+    }
+  </script>
+</body>
+</html>
